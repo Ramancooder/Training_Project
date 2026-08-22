@@ -1,0 +1,1 @@
+This folder stores the local SQLite database at runtime. Database files are ignored by Git.

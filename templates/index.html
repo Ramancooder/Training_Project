@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08111e">
+  <meta name="description" content="PhishGuard — explainable URL security analysis and scan history.">
+  <title>PhishGuard | URL Security Intelligence</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="PhishGuard home">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 44"><path d="M20 2.8 35 8.2v12.1c0 9.5-5.8 16.3-15 20.8C10.8 36.6 5 29.8 5 20.3V8.2L20 2.8Z"/><path d="m12.7 21.5 4.7 4.7 10-10.6"/></svg>
+      </span>
+      <span class="brand-word">Phish<span>Guard</span></span>
+      <span class="brand-version">URL SCANNER</span>
+    </a>
+
+    <nav class="top-nav" aria-label="Main navigation">
+      <a class="nav-link active" href="#scanner">Scanner</a>
+      <a class="nav-link" href="#insights">Insights</a>
+      <a class="nav-link" href="#history">History</a>
+      <a class="nav-link" href="#methodology">Methodology</a>
+    </nav>
+
+    <div class="top-actions">
+      <span class="engine-status"><i></i><span>RULE ENGINE V2.0</span></span>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="Toggle light theme" title="Toggle theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5 8.7 8.7 0 1 0 20.5 14.3Z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app-shell" id="main-content">
+    <section class="page-heading">
+      <div>
+        <div class="eyebrow"><span class="eyebrow-pulse"></span> SECURITY WORKSPACE <span class="eyebrow-slash">/</span> URL ANALYSIS</div>
+        <h1>Know what you're <span>clicking.</span></h1>
+        <p class="page-subtitle">Inspect suspicious links, understand the signals behind a risk score, and keep track of recent analyses.</p>
+      </div>
+      <div class="heading-note"><span class="note-icon">⌁</span><span><strong>Privacy-first analysis</strong><small>Submitted URLs are inspected as text. The destination website is not opened.</small></span></div>
+    </section>
+
+    <!-- OVERVIEW CARDS: values are calculated from the actual recent SQLite rows rendered below. -->
+    <section class="overview-grid" id="insights" aria-label="Recent scan overview">
+      <article class="overview-card overview-primary">
+        <div class="overview-top"><span class="overview-label">RECENT RECORDS</span><span class="overview-icon icon-cyan">↗</span></div>
+        <div class="overview-value" id="stat-total">{{ history|length if history else 0 }}</div>
+        <div class="overview-foot"><span class="live-indicator"></span> <span>Records in recent history</span></div>
+      </article>
+      <article class="overview-card">
+        <div class="overview-top"><span class="overview-label">HIGH-RISK FLAGS</span><span class="overview-icon icon-red">!</span></div>
+        <div class="overview-value" id="stat-high">—</div>
+        <div class="overview-foot">Among records currently displayed</div>
+      </article>
+      <article class="overview-card">
+        <div class="overview-top"><span class="overview-label">AVERAGE SCORE</span><span class="overview-icon icon-amber">◌</span></div>
+        <div class="overview-value" id="stat-average">—<small>/100</small></div>
+        <div class="overview-foot">Heuristic score · recent records</div>
+      </article>
+      <article class="overview-card">
+        <div class="overview-top"><span class="overview-label">PERSISTENCE</span><span class="overview-icon icon-violet">▤</span></div>
+        <div class="overview-value overview-word">SQLite</div>
+        <div class="overview-foot"><span class="storage-dot"></span> Local scan-history storage</div>
+      </article>
+    </section>
+
+    <!-- PRIMARY WORKSPACE: existing POST form and endpoint are preserved. -->
+    <section class="workspace-grid" id="scanner">
+      <article class="panel scanner-panel">
+        <div class="panel-heading">
+          <div class="panel-title-wrap">
+            <span class="panel-index">01</span>
+            <div><div class="panel-kicker">URL INSPECTION</div><h2>Start an analysis</h2></div>
+          </div>
+          <span class="panel-status"><i></i> READY</span>
+        </div>
+        <p class="panel-description">Enter a complete URL. PhishGuard checks its structure against configured phishing indicators.</p>
+
+        <form id="scan-form" method="post" action="{{ url_for('index') }}">
+          <label class="field-label" for="url">URL to analyze</label>
+          <div class="input-shell">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13.5 8.3 15.2a4 4 0 0 1-5.7-5.7l3.1-3.1a4 4 0 0 1 5.7 0M14 10.5l1.7-1.7a4 4 0 0 1 5.7 5.7l-3.1 3.1a4 4 0 0 1-5.7 0M8.7 15.3l6.6-6.6"/></svg>
+            <input id="url" name="url" type="text" placeholder="https://example.com/sign-in" value="{{ url_value }}" maxlength="4000" required autocomplete="off" spellcheck="false" aria-describedby="url-help">
+            <span class="input-shortcut">Ctrl ↵</span>
+          </div>
+          <div class="input-meta"><p id="url-help">Paste a link as text. Do not enter passwords or other sensitive information.</p><span id="url-length">0 / 4000</span></div>
+          <button class="primary-button" id="scan-button" type="submit">
+            <span class="button-spinner" aria-hidden="true" hidden></span>
+            <span class="button-label">Analyze URL</span>
+            <svg class="button-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-5-5 5 5-5 5"/></svg>
+          </button>
+          <p class="scan-status" id="scan-status" role="status" aria-live="polite"></p>
+        </form>
+
+        {% if error %}
+        <div class="error-banner" role="alert"><span class="error-symbol">!</span><span>{{ error }}</span></div>
+        {% endif %}
+
+        <div class="example-block">
+          <div class="example-heading"><span>TRY A TEST PATTERN</span><span>EXAMPLE INPUTS</span></div>
+          <div class="example-chips">
+            <button type="button" class="example-chip" data-example="https://example.com/"> <i class="chip-dot dot-green"></i> Basic URL</button>
+            <button type="button" class="example-chip" data-example="http://192.0.2.10/login"><i class="chip-dot dot-red"></i> IP + HTTP</button>
+            <button type="button" class="example-chip" data-example="http://secure-example-login.test/verify"><i class="chip-dot dot-amber"></i> Keyword pattern</button>
+            <button type="button" class="example-chip" data-example="https://example.com@192.0.2.10/account"><i class="chip-dot dot-violet"></i> @ in authority</button>
+          </div>
+          <p class="example-disclaimer">Test strings use reserved example domains or documentation IP ranges. Actual scores depend on the configured rules.</p>
+        </div>
+      </article>
+
+      <aside class="panel coverage-panel">
+        <div class="panel-heading compact-heading">
+          <div class="panel-title-wrap"><span class="panel-index">02</span><div><div class="panel-kicker">DETECTION SCOPE</div><h2>What gets checked</h2></div></div>
+          <span class="scope-tag">URL-ONLY</span>
+        </div>
+        <p class="panel-description">A transparent view of the rule categories used by this version.</p>
+        <div class="coverage-list">
+          <div class="coverage-item"><span class="coverage-icon cyan">⌘</span><span><strong>Host & domain signals</strong><small>IP hosts, subdomains, impersonation and lookalike domains</small></span><span class="coverage-check">✓</span></div>
+          <div class="coverage-item"><span class="coverage-icon blue">⌗</span><span><strong>URL obfuscation</strong><small>At-sign syntax, Punycode and mixed Unicode scripts</small></span><span class="coverage-check">✓</span></div>
+          <div class="coverage-item"><span class="coverage-icon amber">↗</span><span><strong>Structure & length</strong><small>Long URLs, unusual ports and host structure</small></span><span class="coverage-check">✓</span></div>
+          <div class="coverage-item"><span class="coverage-icon violet">⌁</span><span><strong>Shortener patterns</strong><small>Recognizes configured URL-shortening domains</small></span><span class="coverage-check">✓</span></div>
+          <div class="coverage-item"><span class="coverage-icon rose">Aa</span><span><strong>Keyword indicators</strong><small>Configured sensitive or urgency-related terms</small></span><span class="coverage-check">✓</span></div>
+        </div>
+        <div class="coverage-foot"><span class="shield-mini">◇</span><span><strong>No destination fetch</strong><small>The scanner does not visit the target website.</small></span></div>
+      </aside>
+    </section>
+
+    <!-- RESULT PANEL: rendered only when the unchanged Flask view supplies a report. -->
+    {% if report %}
+    <section class="panel result-panel risk-{{ report.risk_level|lower|replace(' ', '-') }}" id="scan-results" aria-live="polite" aria-labelledby="results-title" data-report-url="{{ url_value|e }}" data-report-score="{{ report.risk_score }}" data-report-level="{{ report.risk_level|e }}">
+      <div class="result-topline">
+        <div class="panel-title-wrap"><span class="panel-index">03</span><div><div class="panel-kicker">COMPLETED ANALYSIS</div><h2 id="results-title" tabindex="-1">Security assessment</h2></div></div>
+        <div class="result-actions"><span class="result-time-label"><i></i> SERVER-ANALYZED</span><button class="subtle-button" id="copy-scan-url" type="button">↗ Copy URL</button><button class="subtle-button" id="download-report" type="button">↓ Export summary</button><button class="subtle-button" id="export-report-json" type="button">{ } JSON</button><button class="subtle-button" id="print-report" type="button">▤ Print</button></div>
+      </div>
+
+      <div class="result-overview">
+        <div class="score-module">
+          <div class="score-ring" role="img" aria-label="Heuristic risk score {{ report.risk_score }} out of 100" style="--score: {{ report.risk_score }};">
+            <div class="score-ring-inner"><strong>{{ report.risk_score }}</strong><span>/ 100</span></div>
+          </div>
+          <div class="score-caption">HEURISTIC RISK SCORE</div>
+          <span class="risk-pill"><i></i>{{ report.risk_level }}{% if report.risk_level != 'No obvious indicators' %} risk{% endif %}</span>
+        </div>
+        <div class="assessment-copy">
+          <div class="assessment-label"><span class="assessment-mark">◎</span> ANALYSIS SUMMARY</div>
+          <p>{{ report.summary }}</p>
+          <div class="score-scale">
+            <span><i class="scale-none"></i> 0 · No obvious indicators</span>
+            <span><i class="scale-low"></i> 1–24 · Low</span>
+            <span><i class="scale-medium"></i> 25–49 · Medium</span>
+            <span><i class="scale-high"></i> 50–100 · High</span>
+          </div>
+          <p class="score-caveat">This is a rule-based heuristic score, not a probability or proof of malicious activity.</p>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <section class="result-subpanel url-anatomy">
+          <div class="subpanel-heading"><div><span class="subpanel-kicker">PARSED COMPONENTS</span><h3>URL breakdown</h3></div><span class="subpanel-icon">⌘</span></div>
+          <div class="anatomy-grid">
+            <div class="anatomy-cell"><span>HOSTNAME</span><strong>{{ report.hostname }}</strong><button type="button" class="copy-component" data-copy-value="{{ report.hostname|e }}" aria-label="Copy hostname">Copy</button></div>
+            <div class="anatomy-cell"><span>REGISTERED DOMAIN*</span><strong>{{ report.registered_domain }}</strong><button type="button" class="copy-component" data-copy-value="{{ report.registered_domain|e }}" aria-label="Copy registered domain">Copy</button></div>
+            <div class="anatomy-cell"><span>SCHEME</span><strong class="scheme-chip">{{ report.scheme|upper }}</strong><button type="button" class="copy-component" data-copy-value="{{ report.scheme|e }}" aria-label="Copy scheme">Copy</button></div>
+            <div class="anatomy-cell"><span>PATH</span><strong class="anatomy-path">{{ report.path }}</strong><button type="button" class="copy-component" data-copy-value="{{ report.path|e }}" aria-label="Copy path">Copy</button></div>
+          </div>
+          <p class="anatomy-note">*Best-effort domain extraction; this is not a full Public Suffix List lookup.</p>
+          {% if report.hostname_ascii != report.hostname %}
+          <p class="anatomy-note idna-note"><strong>ASCII / IDNA hostname:</strong> {{ report.hostname_ascii }} <button type="button" class="copy-component" data-copy-value="{{ report.hostname_ascii|e }}" aria-label="Copy ASCII hostname">Copy</button></p>
+          {% endif %}
+        </section>
+
+        <section class="result-subpanel findings-panel">
+          <div class="subpanel-heading"><div><span class="subpanel-kicker">RULE ENGINE OUTPUT</span><h3>Security indicators <span class="finding-count">{{ report.finding_count }}</span></h3></div><span class="subpanel-icon">⚑</span></div>
+          <div class="finding-toolbar"><span>Detected indicators</span><button type="button" class="subtle-button" id="copy-findings">Copy findings</button><div class="finding-filters" role="group" aria-label="Filter indicators"><button type="button" class="finding-filter active" data-finding-filter="all">All</button><button type="button" class="finding-filter" data-finding-filter="high">High</button><button type="button" class="finding-filter" data-finding-filter="medium">Medium</button><button type="button" class="finding-filter" data-finding-filter="low">Low</button></div></div>
+          <div class="finding-summary-strip" id="finding-summary-strip" aria-label="Indicator severity summary"><span class="severity-summary-chip summary-high">High <strong>0</strong></span><span class="severity-summary-chip summary-medium">Medium <strong>0</strong></span><span class="severity-summary-chip summary-low">Low <strong>0</strong></span></div>
+          {% if report.findings %}
+          <div class="finding-list" id="finding-list">
+            {% for finding in report.findings %}
+            <article class="finding-row" data-severity="{{ finding.severity|lower }}">
+              <span class="finding-severity-icon severity-{{ finding.severity|lower }}">!</span>
+              <div class="finding-content"><div class="finding-name-row"><strong>{{ finding.title }}</strong><span class="severity-tag severity-text-{{ finding.severity|lower }}">{{ finding.severity }}</span></div><p>{{ finding.detail }}</p></div>
+              <span class="finding-chevron">›</span>
+            </article>
+            {% endfor %}
+          </div>
+          <p class="no-filter-results" id="no-filter-results" hidden>No indicators match this severity filter.</p>
+          {% else %}
+          <div class="no-findings"><span>✓</span><div><strong>No configured warning signs found</strong><small>This does not guarantee that the destination is safe.</small></div></div>
+          {% endif %}
+        </section>
+      </div>
+
+      <div class="result-disclaimer"><span class="disclaimer-icon">i</span><p><strong>Know the limits.</strong> PhishGuard analyzes URL text only. It does not verify website content, TLS certificates, DNS reputation, redirects, or live threat-intelligence feeds.</p></div>
+    </section>
+
+    <section class="panel case-workspace" id="case-workspace" data-case-url="{{ url_value|e }}" aria-labelledby="case-workspace-title">
+      <div class="case-header">
+        <div><div class="panel-kicker">ANALYST WORKSPACE</div><h2 id="case-workspace-title">Review & investigation notes</h2><p>Organize a manual follow-up for this result. These notes are kept in this browser tab, not in the PhishGuard database.</p></div>
+        <span class="local-only-badge"><i></i> SESSION-LOCAL</span>
+      </div>
+      <div class="case-grid">
+        <article class="case-card case-notes-card">
+          <div class="case-card-heading"><div><span class="case-card-kicker">CASE DISPOSITION</span><strong>Review status</strong></div><span class="case-lock">⌑</span></div>
+          <label class="case-select-label" for="case-disposition">Set a manual review state</label>
+          <select id="case-disposition" class="case-select">
+            <option value="unreviewed">Unreviewed</option>
+            <option value="in-review">In review</option>
+            <option value="reviewed">Reviewed</option>
+            <option value="escalated">Escalated for follow-up</option>
+          </select>
+          <div class="case-card-heading notes-heading"><div><span class="case-card-kicker">PRIVATE WORKING NOTES</span><strong>Investigation notes</strong></div><span id="case-note-count">0 / 1200</span></div>
+          <textarea id="case-notes" maxlength="1200" rows="4" placeholder="Record what you verified, who owns the follow-up, or what needs to be checked next. Do not enter passwords, tokens, or personal information."></textarea>
+          <div class="case-notes-footer"><span id="case-save-state" role="status" aria-live="polite">Not saved yet</span><button type="button" class="subtle-button" id="clear-case-notes">Clear notes</button></div>
+          <div class="case-actions"><button type="button" class="outline-button" id="export-case-file">↓ Export case notes</button><button type="button" class="outline-button" id="copy-case-summary">↗ Copy review summary</button></div>
+        </article>
+        <article class="case-card checklist-card">
+          <div class="case-card-heading"><div><span class="case-card-kicker">HUMAN VERIFICATION</span><strong>Manual review checklist</strong></div><span class="checklist-progress" id="case-check-progress">0 / 4</span></div>
+          <p class="checklist-intro">These are analyst tasks, not automated PhishGuard checks. Mark only what you have independently verified.</p>
+          <label class="review-check"><input type="checkbox" data-case-check="sender"><span><strong>Verify the sender independently</strong><small>Use a known contact method, not the message link.</small></span></label>
+          <label class="review-check"><input type="checkbox" data-case-check="domain"><span><strong>Check the intended domain</strong><small>Compare spelling and ownership with an independently trusted source.</small></span></label>
+          <label class="review-check"><input type="checkbox" data-case-check="context"><span><strong>Confirm the request context</strong><small>Check whether the message or requested action was expected.</small></span></label>
+          <label class="review-check"><input type="checkbox" data-case-check="report"><span><strong>Record or escalate concerns</strong><small>Follow your organization’s process for suspicious messages.</small></span></label>
+          <div class="checklist-progress-track"><i id="case-check-progress-bar"></i></div>
+          <div class="case-scope-note"><span>ⓘ</span> Checklist and notes stay in this browser tab. They do not change the risk score or write to SQLite.</div>
+        </article>
+      </div>
+    </section>
+    {% endif %}
+
+    <!-- INSIGHTS ARE CLIENT-SIDE SUMMARIES OF THE ACTUAL HISTORY ROWS CURRENTLY RENDERED. -->
+    <section class="insights-grid" aria-label="Recent activity insights">
+      <article class="panel activity-panel">
+        <div class="section-title-line"><div><div class="panel-kicker">RECENT DISTRIBUTION</div><h2>Risk overview</h2></div><span class="muted-tag">LATEST RECORDS</span></div>
+        <p class="insight-description">Breakdown of the scan-history records currently displayed below.</p>
+        <div class="distribution-list" id="risk-distribution">
+          <div class="distribution-row" data-risk="high"><span class="distribution-label"><i class="legend-dot dot-high"></i>High risk</span><div class="distribution-track"><i></i></div><strong>0</strong></div>
+          <div class="distribution-row" data-risk="medium"><span class="distribution-label"><i class="legend-dot dot-medium"></i>Medium risk</span><div class="distribution-track"><i></i></div><strong>0</strong></div>
+          <div class="distribution-row" data-risk="low"><span class="distribution-label"><i class="legend-dot dot-low"></i>Low risk</span><div class="distribution-track"><i></i></div><strong>0</strong></div>
+          <div class="distribution-row" data-risk="no-obvious-indicators"><span class="distribution-label"><i class="legend-dot dot-none"></i>No obvious indicators</span><div class="distribution-track"><i></i></div><strong>0</strong></div>
+        </div>
+        <div class="distribution-footer"><span class="distribution-total" id="distribution-total">0 records</span><span>Based on visible history only</span></div>
+        <div class="score-trend"><div class="score-trend-heading"><span>RECENT SCORE MOVEMENT</span><small>Oldest → newest</small></div><svg id="score-sparkline" viewBox="0 0 360 76" role="img" aria-label="Risk scores in recent scan history"><line x1="8" y1="12" x2="352" y2="12"/><line x1="8" y1="38" x2="352" y2="38"/><line x1="8" y1="64" x2="352" y2="64"/><polyline id="score-sparkline-line" points=""/><g id="score-sparkline-points"></g></svg><p id="score-trend-empty" hidden>Run a few scans to see score movement.</p></div>
+      </article>
+
+      <article class="panel methodology-panel" id="methodology">
+        <div class="section-title-line"><div><div class="panel-kicker">TRANSPARENT BY DESIGN</div><h2>How PhishGuard works</h2></div><span class="muted-tag">3 STAGES</span></div>
+        <div class="method-steps">
+          <div class="method-step"><span>01</span><div><strong>Parse</strong><small>Normalize and inspect URL components.</small></div></div>
+          <div class="method-connector"></div>
+          <div class="method-step"><span>02</span><div><strong>Evaluate</strong><small>Apply URL, domain-lookalike and Unicode-script rules.</small></div></div>
+          <div class="method-connector"></div>
+          <div class="method-step"><span>03</span><div><strong>Explain</strong><small>Present a score and the findings behind it.</small></div></div>
+        </div>
+        <div class="method-note"><span>ⓘ</span><p>No machine-learning prediction or external reputation lookup is claimed by this version.</p></div>
+      </article>
+    </section>
+
+    <!-- SQLITE HISTORY: data and database behavior are unchanged; controls operate on rendered rows only. -->
+    <section class="panel history-panel" id="history">
+      <div class="history-header">
+        <div><div class="panel-kicker">PERSISTENT ACTIVITY LOG</div><h2>Recent scan history</h2><p class="history-description">The latest records returned by the existing SQLite history function.</p></div>
+        <div class="history-header-actions"><span class="record-count"><strong id="visible-history-count">{{ history|length if history else 0 }}</strong><small>RECORDS</small></span><button class="outline-button" id="export-history" type="button" {% if not history %}disabled{% endif %}>↓ Export CSV</button></div>
+      </div>
+
+      {% if history %}
+      <div class="history-controls">
+        <label class="history-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m13 13 4 4"/></svg><input id="history-search" type="search" placeholder="Search URLs or risk levels…" aria-label="Search scan history"></label>
+        <label class="history-sort"><span>Sort</span><select id="history-sort" aria-label="Sort scan history"><option value="newest">Newest first</option><option value="highest">Highest score</option><option value="lowest">Lowest score</option><option value="findings">Most indicators</option></select></label>
+        <div class="history-filter-group" role="group" aria-label="Filter scan history">
+          <button class="history-filter active" data-history-filter="all" type="button">All</button>
+          <button class="history-filter" data-history-filter="high" type="button">High</button>
+          <button class="history-filter" data-history-filter="medium" type="button">Medium</button>
+          <button class="history-filter" data-history-filter="low" type="button">Low</button>
+          <button class="history-filter" data-history-filter="no-obvious-indicators" type="button">None</button>
+        </div>
+      </div>
+      <div class="history-table-wrap">
+        <table class="history-table">
+          <thead><tr><th class="compare-column">COMPARE</th><th>URL / HOST</th><th>DATE SCANNED</th><th>INDICATORS</th><th>RISK LEVEL</th><th class="score-column">SCORE</th><th class="row-action-column">ACTION</th></tr></thead>
+          <tbody id="history-table-body">
+            {% for item in history %}
+            <tr class="history-row" data-risk="{{ item.risk_level|lower|replace(' ', '-') }}" data-score="{{ item.risk_score }}" data-url="{{ item.input_url|e }}" data-date="{{ item.scanned_at|e }}" data-findings="{{ item.finding_count }}">
+              <td class="compare-column"><input type="checkbox" class="compare-check" aria-label="Select {{ item.input_url|e }} for comparison"></td>
+              <td class="url-cell"><span class="url-favicon">↗</span><span><strong title="{{ item.input_url|e }}">{{ item.input_url }}</strong><small>{{ item.input_url }}</small></span></td>
+              <td class="date-cell">{{ item.scanned_at }}</td>
+              <td><span class="indicator-count">{{ item.finding_count }}</span></td>
+              <td><span class="table-risk risk-label-{{ item.risk_level|lower|replace(' ', '-') }}"><i></i>{{ item.risk_level }}</span></td>
+              <td class="score-cell"><strong>{{ item.risk_score }}</strong><span>/100</span></td>
+              <td><button class="row-rescan" type="button" title="Load this URL into the scanner" aria-label="Load URL into scanner">↗</button></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="history-empty-filter" id="history-empty-filter" hidden><span>⌕</span><strong>No matching scans</strong><small>Try another search term or risk filter.</small></div>
+      <div class="compare-bar" id="compare-bar" hidden><div><strong id="compare-label">0 scans selected</strong><small>Select exactly two records to compare their risk scores and findings.</small></div><button class="primary-button compare-button" id="compare-button" type="button" disabled>Compare scans <span>↗</span></button><button class="clear-compare" id="clear-compare" type="button">Clear</button></div>
+      <section class="compare-result" id="compare-result" hidden aria-live="polite"></section>
+      {% else %}
+      <div class="history-empty-state"><span class="empty-history-icon">◷</span><strong>Your activity will appear here</strong><p>Run your first URL analysis to create a scan-history record.</p><a href="#scanner">Go to scanner ↗</a></div>
+      {% endif %}
+      <div class="history-footnote"><span class="history-lock">▣</span> History is supplied by the existing local SQLite database. The table above only shows the records returned by the backend.</div>
+    </section>
+
+    <section class="bottom-note">
+      <div class="bottom-shield">◇</div><div><strong>Use PhishGuard as an additional signal, not a final verdict.</strong><p>Do not visit suspicious links or submit credentials based only on a low score. When in doubt, verify the sender and destination independently.</p></div>
+    </section>
+
+    <footer class="footer"><a class="footer-brand" href="{{ url_for('index') }}">Phish<span>Guard</span></a><span>URL Security Scanner · Rule Engine v2.0 · JSON API v1</span><span>Built for explainable analysis</span></footer>
+  </main>
+  <div class="app-toast" id="app-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
