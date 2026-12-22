@@ -14,10 +14,6 @@ This repository packages the Python Flask implementation used in the project tog
 
 ![PhishGuard desktop preview](docs/preview-desktop.jpg)
 
-**Mobile layout**
-
-![PhishGuard mobile preview](docs/preview-mobile.jpg)
-
 ## Features
 
 ### URL inspection
